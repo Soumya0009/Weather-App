@@ -1,0 +1,64 @@
+.globe-box {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.space {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  background: url("/stars.jpeg"); /* tiled, so the small picture stays sharp */
+}
+
+.globe {
+  position: absolute;
+  left: 32%;
+  top: 15.33%;
+  width: 52%;
+  aspect-ratio: 1;
+}
+
+.space-sun,
+.space-moon {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+/* the Sun never moves */
+.space-sun {
+  left: 9%;
+  top: 50%;
+  width: 16%;
+  filter: drop-shadow(0 0 24px #ff0);
+}
+
+.space-moon {
+  width: 9%;
+}
+
+/* Live: the globe is centred on the searched place, with the Sun and Moon around it */
+.space:not(.playing) .globe {
+  left: 24%;
+}
+
+.space:not(.playing) .space-sun {
+  width: 13%;
+}
+
+.globe-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+/* fixed width, so the buttons don't shift while the clock runs */
+.globe-controls span {
+  min-width: 11rem;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,85 +1,118 @@
-/* Container */
 .mainCard {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  background: linear-gradient(180deg, #212529 0%, #000000 100%);
-  min-height: 200px;
-  padding: 2rem;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 1rem;
-  width: 100%;
-  box-sizing: border-box;
-  flex-wrap: wrap;
+  padding: 2rem;
+  color: aliceblue;
 }
 
-/* Shared card base style */
-.mainCard > div {
+.mainCard > section {
   padding: 1.5rem;
   border-radius: 12px;
-  color: aliceblue !important;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  background-color: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
+  background-color: rgba(8, 14, 24, 0.5);
+  backdrop-filter: blur(3px);
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-/* Specific widths for desktop */
-.card {
-  width: 60%;
-  height: 40vh !important;
-  margin-bottom: 1rem;
+.current {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
 }
 
+.mainCard > .current {
+  padding: 0.75rem 1.25rem;
+}
+
+.current h2 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.current-temp {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.current p {
+  margin: 0;
+}
+
+/* The big Earth, Sun and Moon scene with its details beside it */
 .astro {
-  width: 39%;
-  height: 40vh !important;
-  margin-bottom: 1rem;
-
-  background-image: url('./public/stars.jpeg');
-  background-size: cover;       /* Ensures the stars fill the whole area */
-  background-position: center;  /* Centers the image */
-  background-repeat: no-repeat; /* Prevents tiling */
+  grid-column: 1 / -1;
 }
 
- .days {
-  width: 60%;
-  height: 40vh !important;  
-  margin-bottom: 1rem;
- }
- .clouds{
-  width: 39%;  
-  height: 40vh !important;
-  margin-bottom: 1rem;
- }
+.astro .astro-list {
+  max-width: 960px;
+  margin-inline: auto;
+}
 
-/* Responsive adjustments */
+.local-clock {
+  display: flex;
+  flex-direction: column;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 
-/* Tablet screens */
+.local-clock small {
+  font-size: 0.8rem;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.astro-list {
+  margin: 1rem 0;
+}
+
+.astro-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.astro-list dt {
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.astro-list dd {
+  margin: 0;
+  text-align: right;
+}
+
+.day-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.day-list li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.6rem 0.25rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.day-icon {
+  font-size: 1.8rem;
+}
+
 @media (max-width: 992px) {
   .mainCard {
-    flex-direction: column;
-    align-items: center;
-    padding: 1.5rem;
-  }
-
-  .card,
-  .astro,
-  .days,
-  .clouds {
-    width: 90%;
-  }
-}
-
-/* Mobile screens */
-@media (max-width: 576px) {
-  .mainCard {
+    grid-template-columns: minmax(0, 1fr);
     padding: 1rem;
-  }
-
-  .card,
-  .astro {
-    width: 100%;
-    font-size: 0.9rem;
   }
 }

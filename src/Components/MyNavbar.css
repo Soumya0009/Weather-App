@@ -18,3 +18,21 @@
 .transparent-input:focus::placeholder {
   color: rgba(255, 255, 255, 0.8) !important;
 }
+.search-form {
+  position: relative;
+  width: 100%;
+  max-width: 450px;
+}
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+}
+
+.search-heading {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}

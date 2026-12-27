@@ -6,3 +6,8 @@
 }
 
 
+/* Bootstrap gives body a white background, which would hide the weather effects */
+html body {
+  background: transparent;
+  color: aliceblue;
+}

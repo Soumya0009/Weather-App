@@ -1,0 +1,104 @@
+/* Fixed behind everything, so it stays visible while you scroll down */
+.weather-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.weather-bg.clear.day { background: linear-gradient(#1565c0, #64b5f6); }
+.weather-bg.clear.night { background: linear-gradient(#050a1f, #16284d); }
+.weather-bg.cloudy.day { background: linear-gradient(#47647f, #8fa3b5); }
+.weather-bg.cloudy.night { background: linear-gradient(#0d131f, #2b3648); }
+.weather-bg.rain { background: linear-gradient(#1d2b3a, #47586a); }
+.weather-bg.storm { background: linear-gradient(#0f1220, #343a4f); }
+.weather-bg.snow { background: linear-gradient(#4d6278, #9fb2c4); }
+.weather-bg.fog { background: linear-gradient(#59636b, #9aa2a8); }
+.weather-bg.night:is(.rain, .storm, .snow, .fog) { filter: brightness(0.6); }
+
+.weather-bg > * {
+  position: absolute;
+}
+
+.glow {
+  top: -15vmax;
+  right: -10vmax;
+  width: 45vmax;
+  height: 45vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 150, 0.9), transparent 65%);
+  animation: pulse 6s ease-in-out infinite;
+}
+
+.star {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: white;
+  animation: twinkle ease-in-out infinite alternate;
+}
+
+.cloud {
+  left: 0;
+  width: 45vw;
+  height: 14vh;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  filter: blur(30px);
+  animation: drift linear infinite;
+}
+
+.drop {
+  top: -10vh;
+  width: 1.5px;
+  height: 7vh;
+  background: linear-gradient(transparent, rgba(190, 220, 255, 0.8));
+  animation: fall linear infinite;
+}
+
+.flake {
+  top: -5vh;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  animation: snow linear infinite;
+}
+
+.mist {
+  inset: 0 -50%;
+  background: repeating-linear-gradient(175deg, transparent 0, rgba(255, 255, 255, 0.22) 12vh, transparent 24vh);
+  filter: blur(20px);
+  animation: sway 14s ease-in-out infinite alternate;
+}
+
+.lightning {
+  inset: 0;
+  background: #dfe6ff;
+  opacity: 0;
+  animation: flash 9s linear infinite;
+}
+
+@keyframes fall { to { transform: translate(-4vw, 120vh); } }
+@keyframes snow {
+  50% { transform: translate(3vw, 55vh); }
+  to { transform: translate(-1vw, 110vh); }
+}
+@keyframes drift {
+  from { transform: translateX(-50vw); }
+  to { transform: translateX(105vw); }
+}
+@keyframes twinkle { from { opacity: 0.2; } to { opacity: 1; } }
+@keyframes pulse { 50% { transform: scale(1.12); } }
+@keyframes sway { from { transform: translateX(-15%); } to { transform: translateX(15%); } }
+/* one soft flash per cycle, kept dim and slow for comfort */
+@keyframes flash {
+  0%, 90%, 100% { opacity: 0; }
+  93% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weather-bg * { animation: none !important; }
+  .drop, .flake, .lightning { display: none; }
+}
