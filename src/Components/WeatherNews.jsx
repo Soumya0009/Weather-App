@@ -5,7 +5,7 @@ import { usePlaceName } from "../utils/usePlaceName";
 function WeatherNews({ place, weather }) {
   const found = usePlaceName(place.lat, place.lon);
   const name = place.name === "My location" ? found : place.name;
-  const town = /^-?\d/.test(name) ? "" : name.split(",")[0]; // wait for a real name, not coordinates
+  const town = /^-?\d/.test(name) ? "" : name.split(",").slice(0, 2).join(","); // wait for a real name, not coordinates
   const [news, setNews] = useState({ town: "", items: null });
   const alerts = forecastAlerts(weather);
 

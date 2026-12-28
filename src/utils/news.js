@@ -19,19 +19,26 @@ export function forecastAlerts({ current, daily }) {
   return out;
 }
 
-// Headlines from GDELT (no key). It limits requests, so results are kept for 30 minutes.
+// Headlines from Google News RSS. Browsers can't read it directly (CORS),
+// so "/news-rss" is forwarded by the proxy in vite.config.js.
 const cache = new Map();
 
-export async function fetchHeadlines(town, signal) {
-  const hit = cache.get(town);
+export async function fetchHeadlines(area, signal) {
+  const hit = cache.get(area);
   if (hit && Date.now() - hit.at < 30 * 60 * 1000) return hit.items;
   const params = new URLSearchParams({
-    query: `"${town}" (weather OR rain OR storm OR heatwave OR snow OR cyclone OR fog) sourcelang:english`,
-    mode: "ArtList", format: "json", maxrecords: "6", timespan: "7d", sort: "DateDesc",
+    q: `${area} weather when:7d`, hl: "en-US", gl: "US", ceid: "US:en",
   });
-  const res = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?${params}`, { signal });
-  if (!res.ok) throw new Error("News service busy");
-  const items = (await res.json()).articles ?? [];
-  cache.set(town, { at: Date.now(), items });
+  const res = await fetch(`/news-rss?${params}`, { signal });
+  if (!res.ok) throw new Error(`News service error (${res.status})`);
+  const xml = new DOMParser().parseFromString(await res.text(), "text/xml");
+  // a host without the proxy answers with the app's own page instead of a feed
+  if (!xml.querySelector("rss")) throw new Error("News proxy is not set up");
+  const items = [...xml.querySelectorAll("item")].slice(0, 6).map((item) => {
+    const text = (tag) => item.querySelector(tag)?.textContent ?? "";
+    const source = text("source");
+    return { url: text("link"), title: text("title").replace(` - ${source}`, ""), domain: source };
+  });
+  cache.set(area, { at: Date.now(), items });
   return items;
 }
