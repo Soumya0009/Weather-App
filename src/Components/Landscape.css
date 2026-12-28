@@ -88,3 +88,29 @@
   0%, 100% { opacity: 0.1; transform: translate(0, 0); }
   50% { opacity: 1; transform: translate(14px, -26px); }
 }
+
+/* rain: the river swells and runs faster */
+.scenery .flood {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rise 6s ease-out;
+}
+.scenery:is(.rain, .storm) .ripples path { animation-duration: 0.8s; stroke-width: 4; }
+.scenery .splash {
+  fill: none;
+  stroke: #e4f5ff;
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: splash 1.1s ease-out infinite;
+}
+
+/* snow: the river turns icy and slows down */
+.scenery.snow .ripples path { animation-duration: 7s; }
+
+@keyframes rise { from { transform: scaleX(0.45); } to { transform: scaleX(1); } }
+@keyframes splash {
+  from { transform: scale(0.2); opacity: 0.9; }
+  to { transform: scale(1.6); opacity: 0; }
+}

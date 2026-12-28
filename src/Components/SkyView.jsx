@@ -4,6 +4,7 @@ import Particles from "./Particles";
 import Landscape from "./Landscape";
 import { auroraChance } from "../utils/aurora";
 import { sceneFor } from "../utils/scene";
+import { nextFullMoon } from "../utils/fullMoon";
 import "./SkyView.css";
 
 const SHOW_AURORA_FROM = 10; // percent
@@ -39,14 +40,46 @@ function useAurora(lat, lon) {
   return result.place === place ? result.chance : null; // null: loading, undefined: failed
 }
 
+// Place name from OpenStreetMap's Nominatim service (no key, at most 1 request a second)
+const placeCache = new Map();
+
+function usePlaceName(lat, lon) {
+  const key = `${Number(lat).toFixed(3)},${Number(lon).toFixed(3)}`;
+  const [result, setResult] = useState({ key: "", name: "" });
+
+  useEffect(() => {
+    if (placeCache.has(key)) return;
+    let cancelled = false;
+    const [la, lo] = key.split(",");
+    fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=${la}&lon=${lo}`)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("lookup failed"))))
+      .then(({ address: a = {} }) => {
+        const town = a.city || a.town || a.village || a.municipality || a.county;
+        const name = [town, a.state, a.country].filter(Boolean).join(", ");
+        placeCache.set(key, name);
+        if (!cancelled) setResult({ key, name });
+      })
+      .catch(() => !cancelled && setResult({ key, name: "" }));
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+
+  // falls back to the coordinates while loading or if the lookup fails
+  return placeCache.get(key) || (result.key === key && result.name) || key.replace(",", ", ");
+}
+
 function SkyView({ astro, weather, lat, lon }) {
   const [preview, setPreview] = useState(false);
   const chance = useAurora(lat, lon);
+  const placeName = usePlaceName(lat, lon);
+  const [testScene, setTestScene] = useState(""); // "" means live weather
+  const fullMoon = nextFullMoon();
 
   const { sunPos, moonPos } = astro;
   const light = sunPos.altitude > 0 ? "day" : sunPos.altitude > -6 ? "twilight" : "night";
-  const scene = sceneFor(weather.weather_code);
-  const cover = weather.cloud_cover / 100;
+  const scene = testScene || sceneFor(weather.weather_code);
+  const cover = testScene && testScene !== "clear" ? 0.9 : testScene ? 0 : weather.cloud_cover / 100;
   const sunUp = sunPos.altitude > -0.8;
   const moonUp = moonPos.altitude > 0;
   const realAurora = chance >= SHOW_AURORA_FROM && light === "night";
@@ -93,7 +126,8 @@ function SkyView({ astro, weather, lat, lon }) {
               style={{ top: `${5 + i * 11}%`, animationDuration: `${50 + i * 8}s`, animationDelay: `${-i * 19}s` }} />
           ))}
         </div>
-        <Landscape light={sky} birds={sky !== "night" && (scene !== "rain" && scene !== "storm")} />
+        <Landscape light={sky} scene={scene}
+          birds={sky !== "night" && scene !== "rain" && scene !== "storm" && scene !== "snow"} />
         {(scene === "rain" || scene === "storm") && <Particles count={70} type="drop" />}
         {scene === "snow" && <Particles count={50} type="flake" />}
         {scene === "fog" && <div className="fog-layer" />}
@@ -102,14 +136,28 @@ function SkyView({ astro, weather, lat, lon }) {
         <span className="direction left">{lat >= 0 ? "N" : "S"}</span>
         <span className="direction mid">{lat >= 0 ? "S" : "N"}</span>
         <span className="direction right">{lat >= 0 ? "N" : "S"}</span>
-        {preview && <strong className="preview-tag">PREVIEW, not live</strong>}
+        {(preview || testScene) && <strong className="preview-tag">PREVIEW, not live</strong>}
       </div>
 
       <figcaption>
         <span>
+          Location: <strong>{placeName}</strong>{" "}
+          <small>(<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>)</small>
+          <br />
           In the sky now: <strong>{present.join(", ") || "no Sun, Moon or aurora"}</strong>. {auroraText}.
           {!moonUp && " The Moon is below the horizon here now."}
+          <br />
+          {fullMoon.isToday ? <strong>Today is full moon day.</strong> : (
+            <>Next full moon: <strong>{fullMoon.date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}</strong>.</>
+          )}
         </span>
+        <select className="form-select form-select-sm w-auto" aria-label="Weather view"
+          value={testScene} onChange={(e) => setTestScene(e.target.value)}>
+          <option value="">Live weather</option>
+          <option value="clear">Preview clear</option>
+          <option value="rain">Preview rain</option>
+          <option value="snow">Preview snow</option>
+        </select>
         <button type="button" className="btn btn-outline-info btn-sm" aria-pressed={preview}
           onClick={() => setPreview((v) => !v)}>
           {preview ? "Back to live sky" : "Preview aurora"}

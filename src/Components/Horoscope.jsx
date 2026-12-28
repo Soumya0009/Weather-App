@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import HoroscopeTranslator from "./HoroscopeTranslator";
 import "./Extras.css";
 
 // [Rashi, Hindi, sign name the service expects]
@@ -60,8 +61,8 @@ function Horoscope() {
         {ready && result.failed && <p>Could not load the horoscope. Please try again later.</p>}
         {ready && !result.failed && (
           <>
-            <small>{result.date}</small>
-            <p>{result.text}</p>
+            <small className="d-block mb-2">{result.date}</small>
+            <HoroscopeTranslator text={result.text} />
           </>
         )}
       </div>
