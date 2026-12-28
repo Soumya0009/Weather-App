@@ -3,6 +3,7 @@ import SunTimes from "../SunTimes";
 import HolidayCalendar from "./HolidayCalendar";
 import Horoscope from "./Horoscope";
 import LocalClock from "./LocalClock";
+import WeatherNews from "./WeatherNews";
 import { compass, describeWeather } from "../utils/format";
 
 const dayName = (date) =>
@@ -26,7 +27,7 @@ function MainCard({ place, weather }) {
       </section>
 
       <section className="astro">
-        <SunTimes lat={place.lat} lon={place.lon} timezone={timezone} utcOffset={offset / 60} weather={current} />
+        <SunTimes lat={place.lat} lon={place.lon} timezone={timezone} utcOffset={offset / 60} weather={current} countryCode={place.countryCode} />
       </section>
 
       <section className="days">
@@ -59,6 +60,8 @@ function MainCard({ place, weather }) {
           Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a>
         </small>
       </section>
+
+      <WeatherNews place={place} weather={weather} />
 
       <Horoscope />
       <HolidayCalendar place={place} timezone={timezone} />

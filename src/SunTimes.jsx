@@ -4,7 +4,7 @@ import { compass } from "./utils/format";
 import Globe from "./Components/Globe";
 import SkyView from "./Components/SkyView";
 
-function SunTimes({ lat, lon, timezone, utcOffset, weather }) {
+function SunTimes({ lat, lon, timezone, utcOffset, weather, countryCode }) {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -26,7 +26,7 @@ function SunTimes({ lat, lon, timezone, utcOffset, weather }) {
     <>
       <Globe lat={lat} lon={lon} timezone={timezone} />
       {/* key: a new place always starts on the live sky */}
-      <SkyView key={`${lat},${lon}`} astro={a} weather={weather} lat={lat} lon={lon} />
+      <SkyView key={`${lat},${lon}`} astro={a} weather={weather} lat={lat} lon={lon} timezone={timezone} countryCode={countryCode} />
 
       <dl className="astro-list">
         <div><dt>🌅 Sunrise</dt><dd>{fmt(a.sunrise)}</dd></div>

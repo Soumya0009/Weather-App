@@ -3,7 +3,8 @@ import MoonDisc from "./MoonDisc";
 import Particles from "./Particles";
 import Landscape from "./Landscape";
 import { auroraChance } from "../utils/aurora";
-import { sceneFor } from "../utils/scene";
+import { effectsFor } from "../utils/scene";
+import { usePlaceName } from "../utils/usePlaceName";
 import { nextFullMoon } from "../utils/fullMoon";
 import "./SkyView.css";
 
@@ -40,36 +41,7 @@ function useAurora(lat, lon) {
   return result.place === place ? result.chance : null; // null: loading, undefined: failed
 }
 
-// Place name from OpenStreetMap's Nominatim service (no key, at most 1 request a second)
-const placeCache = new Map();
-
-function usePlaceName(lat, lon) {
-  const key = `${Number(lat).toFixed(3)},${Number(lon).toFixed(3)}`;
-  const [result, setResult] = useState({ key: "", name: "" });
-
-  useEffect(() => {
-    if (placeCache.has(key)) return;
-    let cancelled = false;
-    const [la, lo] = key.split(",");
-    fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=${la}&lon=${lo}`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("lookup failed"))))
-      .then(({ address: a = {} }) => {
-        const town = a.city || a.town || a.village || a.municipality || a.county;
-        const name = [town, a.state, a.country].filter(Boolean).join(", ");
-        placeCache.set(key, name);
-        if (!cancelled) setResult({ key, name });
-      })
-      .catch(() => !cancelled && setResult({ key, name: "" }));
-    return () => {
-      cancelled = true;
-    };
-  }, [key]);
-
-  // falls back to the coordinates while loading or if the lookup fails
-  return placeCache.get(key) || (result.key === key && result.name) || key.replace(",", ", ");
-}
-
-function SkyView({ astro, weather, lat, lon }) {
+function SkyView({ astro, weather, lat, lon, timezone, countryCode }) {
   const [preview, setPreview] = useState(false);
   const chance = useAurora(lat, lon);
   const placeName = usePlaceName(lat, lon);
@@ -78,8 +50,8 @@ function SkyView({ astro, weather, lat, lon }) {
 
   const { sunPos, moonPos } = astro;
   const light = sunPos.altitude > 0 ? "day" : sunPos.altitude > -6 ? "twilight" : "night";
-  const scene = testScene || sceneFor(weather.weather_code);
-  const cover = testScene && testScene !== "clear" ? 0.9 : testScene ? 0 : weather.cloud_cover / 100;
+  const { scene, hot, windy, autumn } = effectsFor(weather, { lat, lon, countryCode }, timezone, testScene);
+  const cover = !testScene ? weather.cloud_cover / 100 : scene === "clear" ? 0 : 0.9;
   const sunUp = sunPos.altitude > -0.8;
   const moonUp = moonPos.altitude > 0;
   const realAurora = chance >= SHOW_AURORA_FROM && light === "night";
@@ -99,7 +71,7 @@ function SkyView({ astro, weather, lat, lon }) {
 
   return (
     <figure className="skyview">
-      <div className={`sky-scene ${sky} ${scene}`} role="img"
+      <div className={`sky-scene ${sky} ${scene}${hot ? " hot" : ""}`} role="img"
         aria-label={`Sky now: ${present.join(", ") || "no Sun, Moon or aurora"}`}>
         {sky !== "day" && <Particles count={70} type="star" />}
 
@@ -126,10 +98,10 @@ function SkyView({ astro, weather, lat, lon }) {
               style={{ top: `${5 + i * 11}%`, animationDuration: `${50 + i * 8}s`, animationDelay: `${-i * 19}s` }} />
           ))}
         </div>
-        <Landscape light={sky} scene={scene}
+        <Landscape light={sky} scene={scene} windy={windy} autumn={autumn}
           birds={sky !== "night" && scene !== "rain" && scene !== "storm" && scene !== "snow"} />
         {(scene === "rain" || scene === "storm") && <Particles count={70} type="drop" />}
-        {scene === "snow" && <Particles count={50} type="flake" />}
+        {scene === "snow" && <Particles count={160} type="flake" />}
         {scene === "fog" && <div className="fog-layer" />}
         {scene === "storm" && <div className="lightning" />}
 
@@ -157,6 +129,9 @@ function SkyView({ astro, weather, lat, lon }) {
           <option value="clear">Preview clear</option>
           <option value="rain">Preview rain</option>
           <option value="snow">Preview snow</option>
+          <option value="hot">Preview hot</option>
+          <option value="windy">Preview windy</option>
+          <option value="autumn">Preview autumn</option>
         </select>
         <button type="button" className="btn btn-outline-info btn-sm" aria-pressed={preview}
           onClick={() => setPreview((v) => !v)}>

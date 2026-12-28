@@ -65,7 +65,7 @@ function App() {
 
   return (
     <>
-      {result && <WeatherEffects current={result.weather.current} />}
+      {result && <WeatherEffects current={result.weather.current} place={result.place} timezone={result.weather.timezone} />}
       <MyNavbar onSelect={selectPlace} onLocate={useMyLocation} />
       {error && <div className="status error" role="alert">{error}</div>}
       {result ? (

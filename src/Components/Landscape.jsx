@@ -75,7 +75,7 @@ const PUDDLES = [[150, 824, 46], [420, 841, 60], [1110, 822, 52], [1390, 842, 70
 function River({ rain, snow }) {
   return (
     <g className="dim">
-      <path fill="url(#water)" stroke="#8a8266" strokeWidth="7" d={RIVER} />
+      <path fill={snow ? "#c7deef" : "url(#water)"} stroke="#8a8266" strokeWidth="7" d={RIVER} />
       {rain && <path className="flood" fill="url(#water)" stroke="#a9c7d6" strokeWidth="5" d={FLOOD} />}
       <g className="ripples">
         <path d="M795 672 C855 708 735 737 812 776 C895 818 790 855 760 900" />
@@ -101,7 +101,7 @@ function River({ rain, snow }) {
 function Terrain({ snow }) {
   return (
     <>
-      <path className="dim" fill="url(#far)" d={area(BACK)} />
+      <path className="dim" fill={snow ? "#dce7f5" : "url(#far)"} d={area(BACK)} />
       <rect y="420" width="1600" height="230" fill="url(#haze)" className="haze" />
       <g className="dim">
         <path fill="url(#rock)" d={area(MAIN)} />
@@ -119,7 +119,7 @@ function Terrain({ snow }) {
       <g className="dim">
         <path fill={snow ? "url(#snow)" : "url(#hill)"} d={area(HILLS)} />
         {FOREST.map(([x, y, h]) => (
-          <path key={`${x}`} fill={h > 11 ? "#1f4a37" : "#2a5a42"}
+          <path key={`${x}`} fill={snow ? (h > 11 ? "#c3d4e6" : "#e8f0fa") : h > 11 ? "#1f4a37" : "#2a5a42"}
             d={`M${x} ${y - h * 2.2} L${x + h * 0.7} ${y} L${x - h * 0.7} ${y} Z`} />
         ))}
         <path fill={snow ? "url(#snow)" : "url(#grass)"} d={area(GROUND)} />
@@ -205,6 +205,47 @@ function House({ x, y, s, wall, roof, smoke, snow }) {
   );
 }
 
+const AUTUMN = ["#d9822b", "#c0492c", "#e2b13c"];
+const CROWN = [[0, -82, 34], [-24, -60, 25], [24, -60, 25], [0, -52, 28], [0, -110, 22]];
+const LEAF = "M0 -7 Q7 -2 0 7 Q-7 -2 0 -7 Z";
+
+// A broadleaf tree that sheds its leaves (pines don't)
+function AutumnTree({ x, y, s, i }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <g className="dim">
+        <rect x="-6" y="-50" width="12" height="52" fill="#5b3a26" />
+        <g className="sway" style={{ animationDelay: `${-i * 0.7}s` }}>
+          {CROWN.map(([cx, cy, r], j) => <circle key={j} cx={cx} cy={cy} r={r} fill={AUTUMN[(i + j) % 3]} />)}
+        </g>
+        {[0, 1, 2, 3, 4, 5].map((j) => (
+          <g key={j} transform={`translate(${((j * 23) % 61) - 30} ${-90 + ((j * 17) % 40)})`}>
+            <path className="falling" d={LEAF} fill={AUTUMN[j % 3]} style={{ animationDelay: `${-(i * 0.9 + j * 1.1)}s` }} />
+          </g>
+        ))}
+      </g>
+    </g>
+  );
+}
+
+// Leaves blown across the whole valley
+function Gusts({ autumn }) {
+  const colors = autumn ? AUTUMN : ["#8fae3f", "#b08a3e", "#6f9440"];
+  return (
+    <g className="dim">
+      {Array.from({ length: 45 }, (_, i) => (
+        <g key={i} transform={`translate(0 ${420 + ((i * 83) % 440)})`}>
+          <path className="gust" d={LEAF} fill={colors[i % 3]}
+            style={{ animationDelay: `${-((i * 0.73) % 6)}s`, animationDuration: `${3 + (i % 5) * 0.7}s` }} />
+        </g>
+      ))}
+      {[470, 610, 740].map((y, i) => (
+        <path key={y} className="streak" d={`M0 ${y} q90 -26 180 0 t180 0`} style={{ animationDelay: `${-i * 1.4}s` }} />
+      ))}
+    </g>
+  );
+}
+
 function Tree({ x, y, s, i, snow }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -260,12 +301,12 @@ function Car() {
   );
 }
 
-function Landscape({ light, birds, scene }) {
+function Landscape({ light, birds, scene, windy, autumn }) {
   const rain = scene === "rain" || scene === "storm";
   const snow = scene === "snow";
 
   return (
-    <svg className={`scenery ${light} ${scene}`} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <svg className={`scenery ${light} ${scene}${windy ? " windy" : ""}`} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <Defs />
       {birds && (
         <g className="flock">
@@ -294,7 +335,9 @@ function Landscape({ light, birds, scene }) {
 
       <River rain={rain} snow={snow} />
 
-      {TREES.map(([x, y, s], i) => <Tree key={x} x={x} y={y} s={s} i={i} snow={snow} />)}
+      {TREES.map(([x, y, s], i) => autumn
+        ? <AutumnTree key={x} x={x} y={y} s={s} i={i} />
+        : <Tree key={x} x={x} y={y} s={s} i={i} snow={snow} />)}
       {HOUSES.map((h) => <House key={h.x} {...h} snow={snow} />)}
 
       {/* road and bridge */}
@@ -313,6 +356,7 @@ function Landscape({ light, birds, scene }) {
         <path d={rain ? "M590 808 H1010 M590 854 H1010" : "M640 808 H950 M640 854 H950"} stroke="#8b5a36" strokeWidth="9" />
       </g>
 
+      {windy && <Gusts autumn={autumn} />}
       <Car />
       <Person className="walker one" shirt="#f2a63b" umbrella={rain} />
       <Person className="walker two" shirt="#8e5bd1" umbrella={rain} />

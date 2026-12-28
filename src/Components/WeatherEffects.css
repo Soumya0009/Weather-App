@@ -102,3 +102,12 @@
   .weather-bg * { animation: none !important; }
   .drop, .flake, .lightning { display: none; }
 }
+
+.leaf { width: 12px; height: 8px; border-radius: 0 100% 0 100%; background: #d9822b; animation: snow linear infinite; }
+.leaf.blown { animation-name: blow; }
+@keyframes blow {
+  from { transform: translate(-10vw, 0) rotate(0); }
+  50% { transform: translate(50vw, -6vh) rotate(540deg); }
+  to { transform: translate(110vw, 8vh) rotate(1080deg); }
+}
+@media (prefers-reduced-motion: reduce) { .leaf { display: none; } }
