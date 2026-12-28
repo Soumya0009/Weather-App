@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig({
-  // forwards /news-rss to Google News (also used by "vite preview")
+  // forwards /news-rss to Google News (the live site uses netlify/functions/news-rss.mts)
   server: {
     proxy: {
       "/news-rss": {

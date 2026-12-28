@@ -20,7 +20,8 @@ export function forecastAlerts({ current, daily }) {
 }
 
 // Headlines from Google News RSS. Browsers can't read it directly (CORS),
-// so "/news-rss" is forwarded by the proxy in vite.config.js.
+// so "/news-rss" is answered by netlify/functions/news-rss.mts on the live site
+// and by the proxy in vite.config.js during local development.
 const cache = new Map();
 
 export async function fetchHeadlines(area, signal) {
