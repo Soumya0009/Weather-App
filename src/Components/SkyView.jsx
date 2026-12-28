@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import MoonDisc from "./MoonDisc";
 import Particles from "./Particles";
+import Landscape from "./Landscape";
 import { auroraChance } from "../utils/aurora";
 import { sceneFor } from "../utils/scene";
 import "./SkyView.css";
@@ -13,7 +14,7 @@ function skyPosition({ azimuth, altitude }, lat) {
   const offset = (azimuth - (lat >= 0 ? 180 : 0) + 540) % 360;
   return {
     left: `${6 + (offset / 360) * 88}%`,
-    top: `${80 - (Math.max(altitude, 0) / 90) * 70}%`,
+    top: `${48 - (Math.max(altitude, 0) / 90) * 38}%`, // 48% is just above the mountains
   };
 }
 
@@ -81,7 +82,7 @@ function SkyView({ astro, weather, lat, lon }) {
             style={{ ...skyPosition(sunPos, lat), opacity: 1 - cover * 0.6 }} />
         )}
         {moonUp && (
-          <div className="body moon" style={{ ...skyPosition(moonPos, lat), opacity: 1 - cover * 0.6 }}>
+          <div className="body moon" style={{ ...skyPosition(moonPos, lat), opacity: 1 - cover * 0.35 }}>
             <MoonDisc fraction={astro.fraction} waxing={astro.waxing} lat={lat} />
           </div>
         )}
@@ -92,12 +93,12 @@ function SkyView({ astro, weather, lat, lon }) {
               style={{ top: `${5 + i * 11}%`, animationDuration: `${50 + i * 8}s`, animationDelay: `${-i * 19}s` }} />
           ))}
         </div>
+        <Landscape light={sky} birds={sky !== "night" && (scene !== "rain" && scene !== "storm")} />
         {(scene === "rain" || scene === "storm") && <Particles count={70} type="drop" />}
         {scene === "snow" && <Particles count={50} type="flake" />}
         {scene === "fog" && <div className="fog-layer" />}
         {scene === "storm" && <div className="lightning" />}
 
-        <div className="land" />
         <span className="direction left">{lat >= 0 ? "N" : "S"}</span>
         <span className="direction mid">{lat >= 0 ? "S" : "N"}</span>
         <span className="direction right">{lat >= 0 ? "N" : "S"}</span>
@@ -107,6 +108,7 @@ function SkyView({ astro, weather, lat, lon }) {
       <figcaption>
         <span>
           In the sky now: <strong>{present.join(", ") || "no Sun, Moon or aurora"}</strong>. {auroraText}.
+          {!moonUp && " The Moon is below the horizon here now."}
         </span>
         <button type="button" className="btn btn-outline-info btn-sm" aria-pressed={preview}
           onClick={() => setPreview((v) => !v)}>

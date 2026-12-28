@@ -1,0 +1,90 @@
+.scenery {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.scenery.twilight .dim { filter: brightness(0.62) saturate(0.85); }
+.scenery.night .dim { filter: brightness(0.34) saturate(0.7); }
+
+/* mist between the mountain layers */
+.scenery.twilight .haze { opacity: 0.45; }
+.scenery.night .haze { opacity: 0.12; }
+
+/* lights: dark glass by day, warm glow after sunset */
+.scenery .window { fill: #7fa9c4; }
+.scenery:is(.twilight, .night) .window {
+  fill: #ffd769;
+  filter: drop-shadow(0 0 7px #ffb52e);
+  animation: flicker 5s ease-in-out infinite;
+}
+
+.scenery .beam { fill: none; }
+.scenery:is(.twilight, .night) .beam { fill: rgba(255, 236, 160, 0.3); }
+
+.scenery .smoke {
+  fill: #e8ecf2;
+  opacity: 0;
+  animation: smoke 5.2s linear infinite;
+}
+
+.scenery .sway {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: sway 4s ease-in-out infinite alternate;
+}
+
+.scenery .blades { animation: spin 7s linear infinite; }
+
+.scenery .ripples path {
+  fill: none;
+  stroke: #cdeeff;
+  stroke-width: 3;
+  stroke-dasharray: 14 34;
+  animation: flow 2.5s linear infinite;
+}
+
+.scenery .flock { animation: fly 34s linear infinite; }
+.scenery .bird {
+  fill: none;
+  stroke: #1d2740;
+  stroke-width: 3;
+  animation: flap 0.7s ease-in-out infinite alternate;
+}
+
+/* the transform here is also the resting place when motion is reduced */
+.scenery .car { transform: translate(420px, 838px); animation: drive 20s linear infinite; }
+.scenery .walker.one { transform: translate(980px, 808px); animation: walk-right 45s linear infinite; }
+.scenery .walker.two { transform: translate(300px, 872px); animation: walk-left 55s linear infinite; }
+
+.scenery .bob { animation: bob 0.45s ease-in-out infinite alternate; }
+.scenery .leg { transform-origin: 0 -13px; animation: step 0.45s ease-in-out infinite alternate; }
+.scenery .leg.other { animation-direction: alternate-reverse; }
+
+.scenery .firefly {
+  fill: #e9ff7a;
+  filter: drop-shadow(0 0 6px #d8ff3a);
+  animation: firefly 4s ease-in-out infinite;
+}
+
+@keyframes flicker { 50% { opacity: 0.85; } }
+@keyframes smoke {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0.7; }
+  100% { transform: translate(34px, -90px) scale(2.2); opacity: 0; }
+}
+@keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes flow { to { stroke-dashoffset: -48; } }
+@keyframes fly { from { transform: translateX(-200px); } to { transform: translateX(1700px); } }
+@keyframes flap { to { transform: scaleY(-0.4); } }
+@keyframes drive { from { transform: translate(-190px, 838px); } to { transform: translate(1800px, 838px); } }
+@keyframes walk-right { from { transform: translate(-40px, 808px); } to { transform: translate(1640px, 808px); } }
+@keyframes walk-left { from { transform: translate(1640px, 872px); } to { transform: translate(-40px, 872px); } }
+@keyframes bob { to { transform: translateY(-3px); } }
+@keyframes step { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+@keyframes firefly {
+  0%, 100% { opacity: 0.1; transform: translate(0, 0); }
+  50% { opacity: 1; transform: translate(14px, -26px); }
+}
