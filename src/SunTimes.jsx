@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getAstro } from "./utils/astro";
 import { compass } from "./utils/format";
 import Globe from "./Components/Globe";
+import WorldMap from "./Components/WorldMap";
 import SkyView from "./Components/SkyView";
 
 function SunTimes({ lat, lon, timezone, utcOffset, weather, countryCode }) {
@@ -24,7 +25,8 @@ function SunTimes({ lat, lon, timezone, utcOffset, weather, countryCode }) {
 
   return (
     <>
-      <Globe lat={lat} lon={lon} timezone={timezone} />
+      <Globe lat={lat} lon={lon} timezone={timezone} weather={weather} />
+      <WorldMap lat={lat} lon={lon} weather={weather} />
       {/* key: a new place always starts on the live sky */}
       <SkyView key={`${lat},${lon}`} astro={a} weather={weather} lat={lat} lon={lon} timezone={timezone} countryCode={countryCode} />
 

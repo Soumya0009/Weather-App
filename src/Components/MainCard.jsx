@@ -3,6 +3,7 @@ import SunTimes from "../SunTimes";
 import HolidayCalendar from "./HolidayCalendar";
 import Horoscope from "./Horoscope";
 import LocalClock from "./LocalClock";
+import WeatherGraph from "./WeatherGraph";
 import WeatherNews from "./WeatherNews";
 import { compass, describeWeather } from "../utils/format";
 
@@ -29,6 +30,8 @@ function MainCard({ place, weather }) {
       <section className="astro">
         <SunTimes lat={place.lat} lon={place.lon} timezone={timezone} utcOffset={offset / 60} weather={current} countryCode={place.countryCode} />
       </section>
+
+      <WeatherGraph place={place} hourly={weather.hourly} />
 
       <section className="days">
         <h3>7-day forecast</h3>

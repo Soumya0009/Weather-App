@@ -24,22 +24,43 @@ export function forecastAlerts({ current, daily }) {
 // and by the proxy in vite.config.js during local development.
 const cache = new Map();
 
+// GNews stories come with pictures. Returns [] if there is no key or the daily limit is used up.
+async function pictureNews(area, signal) {
+  const params = new URLSearchParams({ q: area, lang: "en", max: "10", sortby: "publishedAt" });
+  const res = await fetch(`/news-api?${params}`, { signal });
+  if (!res.ok) return [];
+  const { articles = [] } = await res.json();
+  return articles.map((a) => ({ url: a.url, title: a.title, domain: a.source?.name ?? "", image: a.image, date: new Date(a.publishedAt) }));
+}
+
 export async function fetchHeadlines(area, signal) {
   const hit = cache.get(area);
   if (hit && Date.now() - hit.at < 30 * 60 * 1000) return hit.items;
+  const withPictures = await pictureNews(area, signal).catch((e) => {
+    if (e.name === "AbortError") throw e;
+    return [];
+  });
+  if (withPictures.length) {
+    cache.set(area, { at: Date.now(), items: withPictures });
+    return withPictures;
+  }
   const params = new URLSearchParams({
-    q: `${area} weather when:7d`, hl: "en-US", gl: "US", ceid: "US:en",
+    q: `${area} when:30d`, hl: "en-US", gl: "US", ceid: "US:en",
   });
   const res = await fetch(`/news-rss?${params}`, { signal });
   if (!res.ok) throw new Error(`News service error (${res.status})`);
   const xml = new DOMParser().parseFromString(await res.text(), "text/xml");
   // a host without the proxy answers with the app's own page instead of a feed
   if (!xml.querySelector("rss")) throw new Error("News proxy is not set up");
-  const items = [...xml.querySelectorAll("item")].slice(0, 6).map((item) => {
+  const items = [...xml.querySelectorAll("item")].map((item) => {
     const text = (tag) => item.querySelector(tag)?.textContent ?? "";
     const source = text("source");
-    return { url: text("link"), title: text("title").replace(` - ${source}`, ""), domain: source };
+    return { url: text("link"), title: text("title").replace(` - ${source}`, ""), domain: source, date: new Date(text("pubDate")) };
   });
+  // Magzter entries are pages of a printed newspaper, mostly not about the place
+  items.splice(0, items.length, ...items.filter((n) => n.domain !== "Magzter"));
+  items.sort((a, b) => b.date - a.date); // newest first
+  items.splice(20);
   cache.set(area, { at: Date.now(), items });
   return items;
 }

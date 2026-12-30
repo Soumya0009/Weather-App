@@ -1,0 +1,23 @@
+.worldmap { max-width: 1400px; margin: 1.5rem auto; text-align: center; }
+.map-frame { position: relative; aspect-ratio: 2; overflow: hidden; border-radius: 16px; margin-bottom: 0.5rem; }
+.map-frame img { display: block; width: 100%; height: 100%; transform-origin: 0 0; transition: transform 2s ease; }
+.map-marker { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #ff4d4d; border: 2px solid #fff;
+  transform: translate(-50%, -50%); transition: left 2s ease, top 2s ease; }
+.map-marker::after { content: ""; position: absolute; inset: -12px; border: 2px solid #ff4d4d; border-radius: 50%; animation: wi-ping 1.8s infinite; }
+.map-icon { position: absolute; bottom: 14px; left: 50%; width: 64px; transform: translateX(-50%); }
+.map-label { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  padding: 2px 8px; border-radius: 6px; background: rgba(8, 14, 24, 0.8); color: #fff; }
+.wicon { display: block; width: 100%; filter: drop-shadow(0 2px 3px #000); }
+.wi-sun { transform-origin: 32px 28px; animation: wi-spin 12s linear infinite; }
+.wi-cloud { animation: wi-drift 4s ease-in-out infinite; }
+.wi-drop { animation: wi-fall 1s linear infinite; }
+.wi-bolt { animation: wi-flash 1.5s steps(1) infinite; }
+@keyframes wi-spin { to { transform: rotate(360deg); } }
+@keyframes wi-drift { 50% { transform: translateX(4px); } }
+@keyframes wi-fall { to { transform: translateY(12px); opacity: 0; } }
+@keyframes wi-flash { 50% { opacity: 0.25; } }
+@keyframes wi-ping { from { transform: scale(0.4); } to { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .wicon *, .map-marker::after { animation: none; }
+  .map-frame img, .map-marker { transition: none; }
+}

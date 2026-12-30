@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { sublunarPoint, subsolarPoint } from "../utils/sunPoint";
+import { subsolarPoint } from "../utils/sunPoint";
 import { getMoonIllumination } from "suncalc";
-import MoonDisc from "./MoonDisc";
+import WeatherIcon from "./WeatherIcon";
+import Particles from "./Particles";
+import Starfield from "./Starfield";
+import Orb from "./Orb";
+import { mapsUrl } from "../utils/maps";
 import "./Globe.css";
 
 const VERTEX = `
@@ -70,20 +74,30 @@ function placeMoon(element, phase) {
   element.style.top = `${50 - 41.3 * Math.sin(angle)}%`;
 }
 
-// Live view: puts the Sun or Moon on a ring around the globe, in its direction from
-// the searched place. It is faded when below that place's horizon (behind the Earth).
-function placeAround(element, point, view) {
-  const [x, y, z] = vector(point);
+// Puts the Google Maps link on top of the red pin, and hides it on the far side
+function placePin(element, pin, view) {
+  const [x, y, z] = vector(pin);
   const [cLat, cLon] = [view.lat * rad, view.lon * rad];
   const along = Math.cos(cLon) * x + Math.sin(cLon) * y;
-  const right = Math.cos(cLon) * y - Math.sin(cLon) * x;
-  const up = Math.cos(cLat) * z - Math.sin(cLat) * along;
-  const near = Math.cos(cLat) * along + Math.sin(cLat) * z;
-  const angle = Math.atan2(up, right);
+  element.style.left = `${50 + 50 * (Math.cos(cLon) * y - Math.sin(cLon) * x)}%`;
+  element.style.top = `${50 - 50 * (Math.cos(cLat) * z - Math.sin(cLat) * along)}%`;
+  element.hidden = Math.cos(cLat) * along + Math.sin(cLat) * z < 0;
+}
 
-  element.style.left = `${50 + 39 * Math.cos(angle)}%`;
-  element.style.top = `${50 - 41 * Math.sin(angle)}%`;
-  element.style.opacity = near < 0 ? 0.4 : 1;
+// By day the Sun goes on the side where it really is (east is right).
+// Night and play mode use the positions in the stylesheet.
+function placeSun(element, view, date, place, playing) {
+  const sun = vector(subsolarPoint(date));
+  if (playing || vector(place).reduce((sum, v, i) => sum + v * sun[i], 0) < 0) {
+    element.style.cssText = "";
+    return;
+  }
+  const [x, y, z] = sun;
+  const [cLat, cLon] = [view.lat * rad, view.lon * rad];
+  const right = Math.cos(cLon) * y - Math.sin(cLon) * x;
+  const up = Math.cos(cLat) * z - Math.sin(cLat) * (Math.cos(cLon) * x + Math.sin(cLon) * y);
+  element.style.left = right >= 0 ? "89%" : "11%";
+  element.style.top = `${50 - (32 * up) / (Math.hypot(right, up) || 1)}%`;
 }
 
 const loadImage = (src) =>
@@ -136,15 +150,35 @@ async function createRenderer(canvas) {
   return (view, pin, date) => {
     gl.uniform2f(centre, view.lat * rad, view.lon * rad);
     gl.uniform3fv(sun, vector(subsolarPoint(date)));
-    gl.uniform3fv(pinAt, vector(pin));
+    gl.uniform3fv(pinAt, pin ? vector(pin) : [0, 0, 0]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 }
 
-function Globe({ lat, lon, timezone }) {
+function Globe({ lat: rawLat, lon: rawLon, timezone, weather }) {
+  // coordinates may arrive as text, and text breaks the turning arithmetic
+  const lat = Number(rawLat);
+  const lon = Number(rawLon);
   const canvasRef = useRef(null);
+  const pinRef = useRef(null);
   const sunRef = useRef(null);
   const moonRef = useRef(null);
+  // spins once to each new place, then stays still ("found")
+  const [phase, setPhase] = useState("spinning");
+  const [shown, setShown] = useState(`${lat},${lon}`);
+  if (shown !== `${lat},${lon}`) {
+    setShown(`${lat},${lon}`);
+    setPhase("spinning");
+  }
+  // the spin waits until the globe is on screen, so it isn't missed
+  const boxRef = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const watcher = new IntersectionObserver(([entry]) => setVisible(entry.intersectionRatio >= 0.5), { threshold: 0.5 });
+    watcher.observe(boxRef.current);
+    return () => watcher.disconnect();
+  }, []);
+  const find = () => !playing && setPhase("spinning");
   const view = useRef({ lat: 0, lon: lon - 120 }); // what faces the viewer; starts turned away
   const [draw, setDraw] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -163,17 +197,22 @@ function Globe({ lat, lon, timezone }) {
 
   useEffect(() => {
     if (!draw) return;
+    // never keep a broken camera position, which would show 0°, 0°
+    if (!Number.isFinite(view.current.lat) || !Number.isFinite(view.current.lon)) view.current = { lat, lon };
     let frame;
     let timer;
     const pin = { lat, lon };
-    // drop the positions set by the other mode
-    sunRef.current.style.cssText = "";
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     moonRef.current.style.cssText = "";
 
-    const paintLive = (date) => {
-      draw(view.current, pin, date);
-      placeAround(sunRef.current, subsolarPoint(date), view.current);
-      placeAround(moonRef.current, sublunarPoint(date), view.current);
+    // the pin and the red dot appear only once the Earth has stopped on the place
+    const paint = (date) => {
+      const found = phase === "found";
+      draw(view.current, found ? pin : null, date);
+      placePin(pinRef.current, pin, view.current);
+      if (!found) pinRef.current.hidden = true;
+      placeSun(sunRef.current, view.current, date, pin, playing);
+      if (playing) placeMoon(moonRef.current, getMoonIllumination(date).phase);
     };
 
     if (playing) {
@@ -185,67 +224,96 @@ function Globe({ lat, lon, timezone }) {
         const t = Math.min(1, Math.max(0, (now - start) / duration));
         const date = new Date(from.getTime() + t * playing * 86400000);
         view.current = { lat, lon: subsolarPoint(date).lon + VIEW_FROM_SUN };
-        draw(view.current, pin, date);
-        placeMoon(moonRef.current, getMoonIllumination(date).phase);
+        paint(date);
         setTime(date);
         if (t < 1) frame = requestAnimationFrame(step);
         else setPlaying(0);
       };
       frame = requestAnimationFrame(step);
-    } else {
-      // Turn smoothly to face the searched place, the short way round
+    } else if (phase === "spinning" && visible) {
+      // one full turn eastwards, plus whatever is left to reach the place
       const from = { ...view.current };
-      const turn = ((((lon - from.lon) % 360) + 540) % 360) - 180;
-      const length = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1800;
+      const turn = -360 - ((((from.lon - lon) % 360) + 360) % 360);
+      const length = reduced ? 0 : 3500;
       const start = performance.now();
       const step = (now) => {
         const t = length ? Math.min(1, Math.max(0, (now - start) / length)) : 1;
         const ease = t * t * (3 - 2 * t);
         view.current = { lat: from.lat + (lat - from.lat) * ease, lon: from.lon + turn * ease };
-        const date = new Date();
-        paintLive(date);
+        paint(new Date());
         if (t < 1) frame = requestAnimationFrame(step);
-        else setTime(date);
+        else {
+          view.current = { lat, lon };
+          setPhase("found");
+        }
       };
       frame = requestAnimationFrame(step);
-      // The day/night line keeps moving with the real Sun
-      timer = setInterval(() => {
+    } else {
+      if (phase === "found") view.current = { lat, lon };
+      const refresh = () => {
         const date = new Date();
-        paintLive(date);
+        paint(date);
         setTime(date);
-      }, 30000);
+      };
+      frame = requestAnimationFrame(refresh);
+      timer = setInterval(refresh, 30000);
     }
 
     return () => {
       cancelAnimationFrame(frame);
       clearInterval(timer);
     };
-  }, [draw, lat, lon, playing]);
+  }, [draw, lat, lon, playing, phase, visible]);
 
   const moon = getMoonIllumination(time);
+
+  // Night when the Sun is below the searched place's horizon
+  const sunAt = vector(subsolarPoint(time));
+  const night = vector({ lat, lon }).reduce((sum, v, i) => sum + v * sunAt[i], 0) < 0;
+  const mode = playing ? "playing" : night ? "night" : "day";
 
   if (failed) return <p className="globe-box">The 3D globe could not load on this device.</p>;
 
   return (
     <div className="globe-box">
-      <div className={playing ? "space playing" : "space"}>
-        <canvas ref={canvasRef} width="1200" height="1200" className="globe" role="img"
-          aria-label="Globe showing day and night, with your location marked" />
-        <img ref={sunRef} src="/sun.png" alt="Sun" className="space-sun" />
+      <div ref={boxRef} className={`space ${mode}`}>
+        <Starfield />
+        <Particles count={40} type="star" />
+        <i className="shoot" /><i className="shoot" /><i className="shoot" />
+        <div className="earth">
+          <canvas ref={canvasRef} width="1200" height="1200" className="globe" role="img" onClick={find}
+            aria-label="Globe showing day and night, with your location marked" />
+          <a ref={pinRef} className="map-pin" href={mapsUrl(lat, lon)} target="_blank" rel="noreferrer"
+            aria-label="Open this location in Google Maps" title="Open in Google Maps">
+            <span className="pin-weather"><WeatherIcon code={weather.weather_code} isDay={weather.is_day} /></span>
+            <svg viewBox="0 0 24 32" aria-hidden="true">
+              <path d="M12 0a12 12 0 0 1 12 12c0 8-12 20-12 20S0 20 0 12A12 12 0 0 1 12 0z" fill="#ff3d71" stroke="#fff" strokeWidth="1.5" />
+              <circle cx="12" cy="12" r="4.5" fill="#fff" />
+            </svg>
+          </a>
+        </div>
+        <div ref={sunRef} className="space-sun"><Orb type="sun" /></div>
         <div ref={moonRef} className="space-moon">
-          <MoonDisc fraction={moon.fraction} waxing={moon.waxing} lat={lat} />
+          <Orb type="moon" phase={moon.phase} flip={lat < 0} />
         </div>
       </div>
       <div className="globe-controls">
         <span>
+          {playing ? "" : night ? "Night, " : "Day, "}
           {time.toLocaleString([], {
             day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: timezone,
           })}
+        </span>
+        <span>
+          Pointing at {Math.abs(lat).toFixed(2)}°{lat >= 0 ? "N" : "S"}, {Math.abs(lon).toFixed(2)}°{lon >= 0 ? "E" : "W"}
         </span>
         {playing ? (
           <button type="button" className="btn btn-info btn-sm" onClick={() => setPlaying(0)}>Back to now</button>
         ) : (
           <>
+            <button type="button" className="btn btn-info btn-sm" onClick={find} disabled={phase === "spinning"}>
+              {phase === "spinning" ? "Finding…" : "Show location again"}
+            </button>
             <button type="button" className="btn btn-outline-info btn-sm" onClick={() => setPlaying(1)}>Play 1 day</button>
             <button type="button" className="btn btn-outline-info btn-sm" onClick={() => setPlaying(30)}>Play 1 month</button>
           </>

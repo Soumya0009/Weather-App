@@ -27,6 +27,8 @@ export function fetchWeather(lat, lon, signal) {
     current:
       "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,is_day,cloud_cover,wind_speed_10m,wind_direction_10m",
     daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max",
+    hourly: "temperature_2m",
+    forecast_hours: "24",
     timezone: "auto",
     forecast_days: "7",
   });

@@ -1,51 +1,62 @@
 .globe-box {
   width: 100%;
-  max-width: 960px;
+  max-width: 1400px;
   margin: 0 auto;
   text-align: center;
 }
 
 .space {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 10;
   border-radius: 16px;
   overflow: hidden;
-  background: url("/stars.jpeg"); /* tiled, so the small picture stays sharp */
+  isolation: isolate;
+  background: #04030f;
 }
-
-.globe {
+.earth, .space-sun, .space-moon {
   position: absolute;
-  left: 32%;
-  top: 15.33%;
-  width: 52%;
   aspect-ratio: 1;
-}
-
-.space-sun,
-.space-moon {
-  position: absolute;
   transform: translate(-50%, -50%);
 }
-
-/* the Sun never moves */
-.space-sun {
-  left: 9%;
-  top: 50%;
-  width: 16%;
-  filter: drop-shadow(0 0 24px #ff0);
+.earth { left: 50%; top: 50%; height: 90%; z-index: 2; }
+.globe, .orb { display: block; width: 100%; height: 100%; }
+.map-pin { position: absolute; width: 34px; height: 45px; transform: translate(-50%, -100%); }
+.map-pin svg { display: block; width: 100%; filter: drop-shadow(0 0 8px #ff3d71); }
+.map-pin:hover svg, .map-pin:focus-visible svg { filter: drop-shadow(0 0 14px #fff); }
+.map-pin::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  bottom: -8px;
+  width: 30px;
+  height: 16px;
+  border: 2px solid #ff8fab;
+  border-radius: 50%;
+  animation: ping 1.6s infinite;
 }
+@keyframes ping { from { transform: scale(0.3); } to { transform: scale(1.8); opacity: 0; } }
+.globe { cursor: pointer; }
+.space-sun { border-radius: 50%; box-shadow: 0 0 50px 14px rgba(255, 170, 30, 0.7); }
+.space-moon { z-index: 3; }
 
-.space-moon {
-  width: 9%;
-}
+.day .space-sun { left: 11%; top: 24%; width: 16%; z-index: 3; }
+.day .space-moon { display: none; }
 
-/* Live: the globe is centred on the searched place, with the Sun and Moon around it */
-.space:not(.playing) .globe {
-  left: 24%;
-}
+/* the Sun sits behind the Earth and peeks over its edge */
+.night .space-sun { left: 29%; top: 19%; width: 17%; z-index: 1; }
+.night .space-moon { left: 88%; top: 32%; width: 15%; }
 
-.space:not(.playing) .space-sun {
-  width: 13%;
+.playing .earth { left: 58%; height: 62%; }
+.playing .space-sun { left: 10%; top: 50%; width: 15%; }
+.playing .space-moon { width: 9%; }
+
+@media (max-width: 600px) {
+  .space { aspect-ratio: 1; }
+  .earth { height: 74%; }
+  .day .space-sun { left: 13%; top: 12%; width: 19%; }
+  .night .space-sun { left: 24%; top: 24%; width: 20%; }
+  .night .space-moon { left: 85%; top: 14%; width: 21%; }
+  .playing .earth { height: 46%; }
 }
 
 .globe-controls {
@@ -62,3 +73,27 @@
   min-width: 11rem;
   font-variant-numeric: tabular-nums;
 }
+
+.pin-weather { position: absolute; left: 50%; bottom: 100%; width: 56px; transform: translateX(-50%); }
+.space .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: twinkle 3s infinite; }
+.shoot {
+  position: absolute;
+  top: 8%;
+  left: 70%;
+  width: 110px;
+  height: 2px;
+  opacity: 0;
+  background: linear-gradient(90deg, #fff, transparent);
+  animation: shoot 7s linear infinite;
+}
+.shoot:nth-of-type(2) { top: 30%; left: 95%; animation-delay: 2.5s; }
+.shoot:nth-of-type(3) { top: 2%; left: 40%; animation-delay: 4.8s; }
+@keyframes twinkle { 50% { opacity: 0.2; } }
+@keyframes shoot {
+  0% { transform: translate(0, 0) rotate(-30deg); opacity: 1; }
+  15%, 100% { transform: translate(-320px, 185px) rotate(-30deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .space .star, .shoot { animation: none; } }
+
+.starfield { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+@media (prefers-reduced-motion: reduce) { .map-pin::after { animation: none; } }
